@@ -13,6 +13,11 @@ export const registerSchema = z.object({
     .max(72, "Mật khẩu tối đa 72 ký tự"),
 });
 
+export const loginSchema = z.object({
+  email: z.string().trim().email("Email không đúng định dạng"),
+  password: z.string().min(1, "Vui lòng nhập mật khẩu"),
+});
+
 export function formatZodErrors(
   issues: z.ZodIssue[]
 ): Record<string, string[]> {
