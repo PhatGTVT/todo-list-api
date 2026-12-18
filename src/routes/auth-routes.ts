@@ -1,7 +1,12 @@
 import bcrypt from "bcrypt";
 import { Router } from "express";
 import { AppError } from "../errors/app-error";
-import { formatZodErrors, registerSchema } from "../schemas/auth-schema";
+import { signAccessToken } from "../lib/jwt";
+import {
+  formatZodErrors,
+  loginSchema,
+  registerSchema,
+} from "../schemas/auth-schema";
 import { userStore } from "../store/in-memory-store";
 
 export const authRouter = Router();
@@ -26,13 +31,33 @@ authRouter.post("/register", async (req, res) => {
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
   const user = userStore.create({ name, email, passwordHash });
+  const token = signAccessToken({ sub: user.id, email: user.email });
 
-  res.status(201).json({
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      createdAt: user.createdAt,
-    },
-  });
+  res.status(201).json({ token });
+});
+
+authRouter.post("/login", async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    throw new AppError(
+      400,
+      "Dữ liệu đăng nhập không hợp lệ",
+      formatZodErrors(parsed.error.issues)
+    );
+  }
+
+  const { email, password } = parsed.data;
+  const user = userStore.findByEmail(email);
+  if (!user) {
+    throw new AppError(401, "Email hoặc mật khẩu không đúng");
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+  if (!isPasswordValid) {
+    throw new AppError(401, "Email hoặc mật khẩu không đúng");
+  }
+
+  const token = signAccessToken({ sub: user.id, email: user.email });
+
+  res.status(200).json({ token });
 });
