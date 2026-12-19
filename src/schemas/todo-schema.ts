@@ -26,3 +26,19 @@ export const updateTodoSchema = z.object({
     .max(500, "Mô tả tối đa 500 ký tự"),
   completed: z.boolean().optional(),
 });
+
+export const listTodosQuerySchema = z.object({
+  page: z.coerce
+    .number()
+    .int("Trang phải là số nguyên")
+    .min(1, "Trang tối thiểu là 1")
+    .default(1),
+  limit: z.coerce
+    .number()
+    .int("Giới hạn phải là số nguyên")
+    .min(1, "Giới hạn tối thiểu là 1")
+    .max(100, "Giới hạn tối đa là 100")
+    .default(10),
+  completed: z.enum(["true", "false"]).optional(),
+  search: z.string().trim().optional(),
+});
