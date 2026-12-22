@@ -8,7 +8,7 @@
     "db:migrate": "drizzle-kit migrate",
     "dev": "tsx watch src/server.ts",
     "lint": "eslint .",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "tsx --test src/**/*.test.ts"
   },
   "repository": {
     "type": "git",
