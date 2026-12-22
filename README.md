@@ -6,7 +6,8 @@ Todo List API (Chặng 3)
    npm install
    ```
 2. Tạo file `.env` từ `.env.example` và điền giá trị `PORT`, `JWT_SECRET`.
-3. Chạy server ở chế độ dev:
+3. Chạy docker compose up -d --wait rồi npm run db:migrate.
+4. Chạy server ở chế độ dev:
    ```bash
    npm run dev
    ```
