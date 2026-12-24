@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import { Router } from "express";
 import { AppError } from "../errors/app-error";
+import { loginRateLimit } from "../middlewares/login-rate-limit";
 import { signAccessToken } from "../lib/jwt";
 import {
   formatZodErrors,
@@ -34,7 +35,7 @@ authRouter.post("/register", async (req, res) => {
   res.status(201).json({ token });
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post("/login", loginRateLimit, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     throw new AppError(
