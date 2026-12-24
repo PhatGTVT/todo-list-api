@@ -56,4 +56,16 @@ describe("errorHandler", () => {
     assert.equal(captured.status, 500);
     assert.deepEqual(captured.body, { error: "Lỗi hệ thống nội bộ" });
   });
+
+    test("JSON sai cú pháp trả 400 thay vì 500", () => {
+    const syntaxErr = Object.assign(new SyntaxError("Unexpected token"), {
+      status: 400,
+      body: "{bad json",
+    });
+    const captured = run(syntaxErr);
+    assert.equal(captured.status, 400);
+    assert.deepEqual(captured.body, {
+      error: "Dữ liệu JSON không đúng định dạng",
+    });
+  });
 });
