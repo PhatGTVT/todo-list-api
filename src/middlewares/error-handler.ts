@@ -18,6 +18,13 @@ export function errorHandler(
     return;
   }
 
+  if (err instanceof SyntaxError && "body" in err) {
+    res.status(400).json({
+      error: "Dữ liệu JSON không đúng định dạng",
+    });
+    return;
+  }
+
   console.error("Unhandled error:", err);
   res.status(500).json({
     error: "Lỗi hệ thống nội bộ",
