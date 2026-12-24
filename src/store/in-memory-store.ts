@@ -1,11 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Todo, User } from "../types/models";
-
-interface CreateUserInput {
-  name: string;
-  email: string;
-  passwordHash: string;
-}
+import type { Todo } from "../types/models";
 
 interface CreateTodoInput {
   userId: string;
@@ -15,37 +9,7 @@ interface CreateTodoInput {
 
 type UpdateTodoPatch = Partial<Pick<Todo, "title" | "description" | "completed">>;
 
-const users: User[] = [];
 const todos: Todo[] = [];
-
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export const userStore = {
-  findByEmail(email: string): User | undefined {
-    const normalized = normalizeEmail(email);
-    const user = users.find((item) => item.email === normalized);
-    return user ? { ...user } : undefined;
-  },
-
-  findById(id: string): User | undefined {
-    const user = users.find((item) => item.id === id);
-    return user ? { ...user } : undefined;
-  },
-
-  create(input: CreateUserInput): User {
-    const user: User = {
-      id: randomUUID(),
-      name: input.name,
-      email: normalizeEmail(input.email),
-      passwordHash: input.passwordHash,
-      createdAt: new Date().toISOString(),
-    };
-    users.push(user);
-    return { ...user };
-  },
-};
 
 export const todoStore = {
   findById(id: string): Todo | undefined {
