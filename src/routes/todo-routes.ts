@@ -1,4 +1,11 @@
 import { Router } from "express";
+import {
+  createTodo,
+  deleteTodo,
+  findTodoById,
+  listTodos,
+  updateTodo,
+} from "../db/todo-repository";
 import { AppError } from "../errors/app-error";
 import {
   getAuthUser,
@@ -7,13 +14,12 @@ import {
 } from "../middlewares/require-auth";
 import { formatZodErrors } from "../schemas/auth-schema";
 import { createTodoSchema, updateTodoSchema, listTodosQuerySchema } from "../schemas/todo-schema";
-import { todoStore } from "../store/in-memory-store";
 
 export const todoRouter = Router();
 
 todoRouter.use(requireAuth);
 
-todoRouter.post("/", (req: AuthenticatedRequest, res) => {
+todoRouter.post("/", async (req: AuthenticatedRequest, res) => {
   const parsed = createTodoSchema.safeParse(req.body);
   if (!parsed.success) {
     throw new AppError(
@@ -24,7 +30,7 @@ todoRouter.post("/", (req: AuthenticatedRequest, res) => {
   }
 
   const user = getAuthUser(req);
-  const todo = todoStore.create({
+  const todo = await createTodo({
     userId: user.id,
     title: parsed.data.title,
     description: parsed.data.description,
@@ -38,9 +44,9 @@ todoRouter.post("/", (req: AuthenticatedRequest, res) => {
   });
 });
 
-todoRouter.get("/:id", (req: AuthenticatedRequest, res) => {
+todoRouter.get("/:id", async (req: AuthenticatedRequest, res) => {
   const id = String(req.params.id);
-  const todo = todoStore.findById(id);
+  const todo = await findTodoById(id);
   if (!todo) {
     throw new AppError(404, "Không tìm thấy todo");
   }
@@ -58,9 +64,9 @@ todoRouter.get("/:id", (req: AuthenticatedRequest, res) => {
   });
 });
 
-todoRouter.put("/:id", (req: AuthenticatedRequest, res) => {
+todoRouter.put("/:id", async (req: AuthenticatedRequest, res) => {
   const id = String(req.params.id);
-  const existingTodo = todoStore.findById(id);
+  const existingTodo = await findTodoById(id);
   if (!existingTodo) {
     throw new AppError(404, "Không tìm thấy todo");
   }
@@ -79,7 +85,7 @@ todoRouter.put("/:id", (req: AuthenticatedRequest, res) => {
     );
   }
 
-  const updated = todoStore.update(id, parsed.data);
+  const updated = await updateTodo(id, parsed.data);
   if (!updated) {
     throw new AppError(404, "Không tìm thấy todo");
   }
@@ -92,9 +98,9 @@ todoRouter.put("/:id", (req: AuthenticatedRequest, res) => {
   });
 });
 
-todoRouter.delete("/:id", (req: AuthenticatedRequest, res) => {
+todoRouter.delete("/:id", async (req: AuthenticatedRequest, res) => {
   const id = String(req.params.id);
-  const existingTodo = todoStore.findById(id);
+  const existingTodo = await findTodoById(id);
   if (!existingTodo) {
     throw new AppError(404, "Không tìm thấy todo");
   }
@@ -104,11 +110,11 @@ todoRouter.delete("/:id", (req: AuthenticatedRequest, res) => {
     throw new AppError(403, "Bạn không có quyền xóa todo này");
   }
 
-  todoStore.delete(id);
+  await deleteTodo(id);
   res.status(204).send();
 });
 
-todoRouter.get("/", (req: AuthenticatedRequest, res) => {
+todoRouter.get("/", async (req: AuthenticatedRequest, res) => {
   const parsed = listTodosQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     throw new AppError(
@@ -121,25 +127,15 @@ todoRouter.get("/", (req: AuthenticatedRequest, res) => {
   const user = getAuthUser(req);
   const { page, limit, completed, search } = parsed.data;
 
-  let items = todoStore.findAllByUserId(user.id);
+  const { items, total } = await listTodos({
+    userId: user.id,
+    page,
+    limit,
+    completed: completed === undefined ? undefined : completed === "true",
+    search,
+  });
 
-  if (completed !== undefined) {
-    const targetCompleted = completed === "true";
-    items = items.filter((todo) => todo.completed === targetCompleted);
-  }
-
-  if (search) {
-    const keyword = search.toLowerCase();
-    items = items.filter(
-      (todo) =>
-        todo.title.toLowerCase().includes(keyword) ||
-        todo.description.toLowerCase().includes(keyword)
-    );
-  }
-
-  const total = items.length;
-  const start = (page - 1) * limit;
-  const data = items.slice(start, start + limit).map((todo) => ({
+  const data = items.map((todo) => ({
     id: todo.id,
     title: todo.title,
     description: todo.description,
