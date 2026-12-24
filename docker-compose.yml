@@ -25,5 +25,20 @@ services:
       timeout: 3s
       retries: 15
 
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-local}
+      DATABASE_URL: postgres://todo:todo@postgres:5432/todo_list
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy      
+
 volumes:
   postgres-data:
