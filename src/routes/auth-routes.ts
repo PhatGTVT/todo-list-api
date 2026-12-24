@@ -7,7 +7,7 @@ import {
   loginSchema,
   registerSchema,
 } from "../schemas/auth-schema";
-import { userStore } from "../store/in-memory-store";
+import { createUser, findUserByEmail } from "../db/user-repository";
 
 export const authRouter = Router();
 
@@ -24,13 +24,11 @@ authRouter.post("/register", async (req, res) => {
   }
 
   const { name, email, password } = parsed.data;
-  const existingUser = userStore.findByEmail(email);
-  if (existingUser) {
+  const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+  const user = await createUser({ name, email, passwordHash });
+  if (!user) {
     throw new AppError(409, "Email đã được sử dụng");
   }
-
-  const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
-  const user = userStore.create({ name, email, passwordHash });
   const token = signAccessToken({ sub: user.id, email: user.email });
 
   res.status(201).json({ token });
@@ -47,7 +45,7 @@ authRouter.post("/login", async (req, res) => {
   }
 
   const { email, password } = parsed.data;
-  const user = userStore.findByEmail(email);
+  const user = await findUserByEmail(email);
   if (!user) {
     throw new AppError(401, "Email hoặc mật khẩu không đúng");
   }

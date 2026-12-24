@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
+import { findUserById } from "../db/user-repository";
 import { AppError } from "../errors/app-error";
 import { verifyAccessToken } from "../lib/jwt";
-import { userStore } from "../store/in-memory-store";
 
 export interface AuthUser {
   id: string;
@@ -19,11 +19,11 @@ export function getAuthUser(req: AuthenticatedRequest): AuthUser {
   return req.user;
 }
 
-export function requireAuth(
+export async function requireAuth(
   req: AuthenticatedRequest,
   _res: Response,
   next: NextFunction
-) {
+): Promise<void> {
   void _res;
 
   const authHeader = req.headers.authorization;
@@ -37,7 +37,7 @@ export function requireAuth(
   }
 
   const payload = verifyAccessToken(token);
-  const user = userStore.findById(payload.sub);
+  const user = await findUserById(payload.sub);
   if (!user) {
     throw new AppError(401, "Người dùng không tồn tại hoặc token không hợp lệ");
   }
